@@ -78,12 +78,12 @@ const cases = [
     language: "", vulnerableCode: ``, fixedCode: ``
   },
   {
-    title: "Data 1 — Specific topic to be added", owasp: "",
+    title: "Session Key Prediction Test", owasp: "A04",
     description: "", fix: "", video: "", repo: "", before: "", after: "", reflection: "",
     language: "", vulnerableCode: ``, fixedCode: ``
   },
   {
-    title: "Data 2 — Specific topic to be added", owasp: "",
+    title: "Connection Pool Exhaustion Test", owasp: "A10",
     description: "", fix: "", video: "", repo: "", before: "", after: "", reflection: "",
     language: "", vulnerableCode: ``, fixedCode: ``
   },
