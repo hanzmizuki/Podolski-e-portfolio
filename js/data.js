@@ -48,12 +48,12 @@ const labs = [
 
 /* ---------- EDIT: Main project ---------- */
 const project = {
-  name: "TBD (To Be Decided)",
-  problem: "",
-  description: "",
+  name: "LogiSupply Global IoT Supply Chain & Warehouse Vault",
+  problem: "LogiSupply's warehouse platform runs C/C++/Java microservices that parse incoming SKU strings with regular expressions, generate barcodes, authenticate API sessions, manage inventory through a database layer, export temporary report files, and accept live IoT telemetry that updates stock and triggers reorders. Because the system must stay available around the clock, any downtime halts order processing and any corrupted inventory data leads to incorrect purchasing decisions. Case Study 5 embeds six exploitable flaws across this architecture: a catastrophic regex vulnerability in the inventory search endpoint, a predictable session-key generator, unreleased database connections and file handles, a command injection flaw in the barcode generator, an insecure temporary-file race condition in the export function, and an unauthenticated IoT telemetry endpoint. Each flaw independently threatens the platform's availability, confidentiality, or integrity, and together they represent the full range of vulnerability classes covered in this course.",
+  description: "Our group audited LogiSupply's warehouse microservices against all six assigned flaws, mapped each to its OWASP Top 10 category and CWE identifier, and built a shared Java/C++ test server (WarehouseServer.java) with a vulnerable and a secure build of every endpoint. For each flaw we demonstrated a live exploit against the vulnerable build (predicting session tokens, exhausting file handles, and so on), implemented the corresponding fix, and re-ran the identical attack against the secure build to confirm it was neutralised. The six case studies below document this process individually, with code, exploit output, and the verified fix for each.",
   video: "",
   repo: "",
-  reflection: ""
+  reflection: "This project helped us move from reading about vulnerabilities in theory to actually exploiting and fixing them in a running system. Seeing a predicted session token or a crashed server firsthand made the impact of each flaw much clearer than the case study description alone."
 };
 
 /* ---------- EDIT: Vulnerability solution cases ----------
