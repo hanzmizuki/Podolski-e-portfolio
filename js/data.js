@@ -39,13 +39,6 @@ const members = [
   }
 ];
 
-/* ---------- EDIT: Labs (add or remove objects as needed) ---------- */
-const labs = [
-  { title: "", description: "", video: "", reflection: "" },
-  { title: "", description: "", video: "", reflection: "" },
-  { title: "", description: "", video: "", reflection: "" }
-];
-
 /* ---------- EDIT: Main project ---------- */
 const project = {
   name: "LogiSupply Global IoT Supply Chain & Warehouse Vault",
@@ -73,9 +66,38 @@ $stmt->execute();`,
    ---------------------------------------------------------- */
 const cases = [
   { /*Flaw 1*/
-    title: "Login Test", owasp: "A07",
-    description: "", fix: "", video: "", repo: "", before: "", after: "", reflection: "",
-    language: "", vulnerableCode: ``, fixedCode: ``
+    title: "Regular Expression Denial of Service (ReDoS)", owasp: "A06",
+    description: "The C++ SKU validator uses the regex ^([a-zA-Z0-9]+)+$, whose nested quantifiers have no length cap and no timeout. A crafted SKU of many letters ending in one non-matching character (e.g. \"AAAA...A!\") forces std::regex into catastrophic backtracking — the matching time roughly doubles per extra character — pinning the CPU and denying service (ReDoS).",
+    fix: "The nested quantifier was replaced with a single bounded pattern ^[A-Za-z0-9]{1,32}$ (linear, no ambiguity), and the input length is capped before matching, so over-long untrusted input never reaches the regex engine at all.",
+    video: "",
+    repo: "https://github.com/hanzmizuki/logisupply-podolski/tree/fix-redos",
+    before: "A 40-character almost-matching SKU took over 5 seconds to validate — a single request pinned the parser service. The parse time doubled with each extra character.",
+    after: "The same payload, even at 1,000,000 characters, is rejected in about 0 ms. The length guard and bounded pattern leave no backtracking to exploit.",
+    reflection: "This flaw showed that a small, innocent-looking regex can be a denial-of-service vector. Bounding both the pattern and the input length was more reliable than trying to make the original pattern 'safe'.",
+    language: "C++",
+    vulnerableCode: `// Flaw 1: nested quantifiers, no length cap -> catastrophic backtracking (ReDoS)
+static const std::regex SKU_REGEX("^([a-zA-Z0-9]+)+$");
+
+double validateSku(const std::string& sku, bool& matched) {
+    auto start = std::chrono::steady_clock::now();
+    matched = std::regex_match(sku, SKU_REGEX);   // "AAAA...A!" pins the CPU
+    auto end = std::chrono::steady_clock::now();
+    return std::chrono::duration<double, std::milli>(end - start).count();
+}`,
+    fixedCode: `// Flaw 1 - FIXED: bounded pattern + length guard -> linear time
+static const size_t MAX_SKU_LEN = 32;
+static const std::regex SKU_REGEX("^[A-Za-z0-9]{1,32}$");   // single bounded quantifier
+
+double validateSku(const std::string& sku, bool& matched) {
+    auto start = std::chrono::steady_clock::now();
+    if (sku.size() > MAX_SKU_LEN) {        // reject over-long input before the regex runs
+        matched = false;
+    } else {
+        matched = std::regex_match(sku, SKU_REGEX);
+    }
+    auto end = std::chrono::steady_clock::now();
+    return std::chrono::duration<double, std::milli>(end - start).count();
+}`
   },
     { /*Flaw 2*/
     title: "Weak PRNG for Session Keys", owasp: "A04",
@@ -205,9 +227,45 @@ static void export(HttpExchange ex) throws IOException {
 }`
   },
   { /*Flaw 6*/
-    title: "Vulnerability topic to be decided", owasp: "",
-    description: "", fix: "", video: "", repo: "", before: "", after: "", reflection: "",
-    language: "", vulnerableCode: ``, fixedCode: ``
+    title: "Unauthenticated IoT Telemetry Ingestion", owasp: "A07",
+    description: "The /iot/v1/telemetry endpoint updates warehouse inventory from device readings but requires no authentication, no device identity and no rate limit. Any anonymous client can change stock levels and trigger fake reorders at will.",
+    fix: "Each request is now authenticated with a per-device HMAC-SHA256 signature over the device id, timestamp and body. Stale timestamps are rejected (a 5-minute window stops replays), signatures are compared in constant time, and a per-device rate limit is enforced before any inventory change.",
+    video: "",
+    repo: "https://github.com/hanzmizuki/logisupply-podolski/tree/fix-flaw6-telemetry",
+    before: "A plain POST with no credentials changed the inventory, and the server replied \"No auth was required. Inventory was changed by an anonymous request.\"",
+    after: "Requests without a known device id, a fresh timestamp and a matching signature are rejected with HTTP 401. Forged or replayed requests fail, and only authenticated devices can update stock.",
+    reflection: "It was striking how a single missing authentication check let anyone rewrite inventory. Adding signed, timestamped requests made the endpoint trustworthy without a heavy login system.",
+    language: "Java",
+    vulnerableCode: `// Flaw 6: telemetry updates inventory with NO auth, no device identity, no rate limit
+static void telemetry(HttpExchange ex) throws IOException {
+    String body = readBody(ex);
+    String sku = field(body, "sku");
+    Integer qty = number(body, "qty");       // anyone can call this
+    Item item = null;
+    for (Item i : inventory) if (i.sku.equals(sku)) { item = i; break; }
+    if (item == null) { json(ex, 200, "{\\"ok\\":false}"); return; }
+    if (qty != null) item.qty = qty;         // inventory changed by an anonymous request
+    item.reorder = item.qty < 10;
+    json(ex, 200, "{\\"ok\\":true,\\"note\\":\\"No auth was required.\\"}");
+}`,
+    fixedCode: `// Flaw 6 - FIXED: per-device HMAC auth + timestamp replay window + rate limit
+static void telemetry(HttpExchange ex) throws IOException {
+    String UNAUTH = "{\\"ok\\":false,\\"error\\":\\"Unauthorized\\"}";
+    String dev = ex.getRequestHeaders().getFirst("X-Device-Id");
+    String tsH = ex.getRequestHeaders().getFirst("X-Timestamp");
+    String sig = ex.getRequestHeaders().getFirst("X-Signature");
+    String secret = dev == null ? null : DEVICE_SECRETS.get(dev);
+    if (secret == null || tsH == null || sig == null) { json(ex, 401, UNAUTH); return; }
+
+    long ts = Long.parseLong(tsH);
+    if (Math.abs(System.currentTimeMillis() - ts) > 300_000) { json(ex, 401, UNAUTH); return; }  // reject replays
+
+    String body = readBody(ex);
+    String expected = hmac(secret, dev + "." + ts + "." + body);
+    if (!MessageDigest.isEqual(expected.getBytes(UTF_8), sig.getBytes(UTF_8))) { json(ex, 401, UNAUTH); return; }  // constant-time
+    if (!allow(dev)) { json(ex, 429, UNAUTH); return; }   // per-device rate limit
+    // ... only authenticated, fresh, signed requests reach the inventory update ...
+}`
   }
 ];
 

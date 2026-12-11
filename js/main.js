@@ -148,18 +148,6 @@ document.getElementById("members-grid").innerHTML = members.map((m, i) => `
     </div>
   </article>`).join("");
 
-// Labs
-document.getElementById("labs-grid").innerHTML = labs.map((lab, i) => {
-  const title = lab.title && lab.title.trim() ? lab.title : `Lab ${i + 1}`;
-  return `
-  <article class="card reveal" ${delay(i)}>
-    <h3>${esc(title)}${lab.title && lab.title.trim() ? "" : ` <span class="tba">Title to be added</span>`}</h3>
-    <div><h4>Description</h4><p>${text(lab.description)}</p></div>
-    ${video(lab.video, title + " demonstration")}
-    <div><h4>Reflection</h4><p>${text(lab.reflection)}</p></div>
-  </article>`;
-}).join("");
-
 // Main project
 document.getElementById("project-main").innerHTML = `
   <article class="card project-feature reveal">
@@ -496,7 +484,7 @@ document.addEventListener("keydown", e => {
 });
 
 /* ---------- Highlight current section in navigation ---------- */
-const sectionIds = ["home", "team", "labs", "projects", "reflection", "skills", "security", "resources"];
+const sectionIds = ["home", "team", "projects", "reflection", "skills", "security", "resources"];
 const linkFor = id => navLinks.querySelector(`a[href="#${id}"]`);
 if ("IntersectionObserver" in window) {
   const observer = new IntersectionObserver(entries => {
