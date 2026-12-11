@@ -168,8 +168,33 @@
           <p>Only technologies, tools and security skills actually used in this course are listed here.</p>
         </div>
         <div class="panel reveal">
-          <!-- Replace with a <ul class="plain"> list of technologies, tools and skills actually used -->
-          <p><span class="tba">To be added</span></p>
+          <h3>Languages &amp; Platforms</h3>
+          <ul class="plain">
+            <li>Java — the warehouse HTTP microservices and most of the security fixes</li>
+            <li>C++ (<code>std::regex</code>) — the SKU parser service</li>
+            <li>HTML5, CSS3 &amp; vanilla JavaScript — this e-Portfolio (no frameworks)</li>
+            <li>Linux / WSL &amp; Bash — running the services and the proof-of-concept scripts</li>
+          </ul>
+
+          <h3>Tools</h3>
+          <ul class="plain">
+            <li>Git &amp; GitHub — a branch-per-flaw workflow with pull requests as contribution evidence</li>
+            <li><code>g++</code> (MinGW) — compiling and benchmarking the C++ parser</li>
+            <li><code>curl</code> — exercising the API endpoints while testing each flaw</li>
+            <li>Screen-recording software — capturing the demonstration videos</li>
+          </ul>
+
+          <h3>Security Skills Applied</h3>
+          <ul class="plain">
+            <li>Input validation and allow-listing with bounded regular expressions</li>
+            <li>Cryptography: <code>SecureRandom</code> (CSPRNG) tokens and HMAC-SHA256 request authentication</li>
+            <li>Preventing OS command injection by removing the shell call entirely</li>
+            <li>Safe resource handling with try-with-resources</li>
+            <li>Secure temp-file creation (<code>Files.createTempFile</code>) to close a TOCTOU race</li>
+            <li>Recognising and mitigating ReDoS (regular-expression denial of service)</li>
+            <li>Mapping each finding to the OWASP Top 10 and the matching CWE</li>
+            <li>Writing and running proof-of-concept exploits to verify every fix</li>
+          </ul>
         </div>
       </div>
     </section>
@@ -247,8 +272,13 @@
           <p>Documentation, APIs, libraries and references actually used.</p>
         </div>
         <div class="panel reveal">
-          <!-- Replace with a <ul class="plain"> list of references, each with a link -->
-          <p><span class="tba">To be added</span></p>
+          <ul class="plain">
+            <li><a href="https://owasp.org/Top10/" target="_blank" rel="noopener noreferrer">OWASP Top 10<span class="visually-hidden"> (opens in a new tab)</span></a> — the risk categories we mapped each case to</li>
+            <li><a href="https://cheatsheetseries.owasp.org/" target="_blank" rel="noopener noreferrer">OWASP Cheat Sheet Series<span class="visually-hidden"> (opens in a new tab)</span></a> — input-validation and injection-prevention guidance</li>
+            <li><a href="https://cwe.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE CWE<span class="visually-hidden"> (opens in a new tab)</span></a> — the weakness identifiers cited for each flaw</li>
+            <li><a href="https://docs.oracle.com/en/java/javase/" target="_blank" rel="noopener noreferrer">Java SE API Documentation<span class="visually-hidden"> (opens in a new tab)</span></a> — <code>SecureRandom</code>, <code>Mac</code>/HMAC, <code>Files.createTempFile</code>, try-with-resources</li>
+            <li><a href="https://en.cppreference.com/w/cpp/regex" target="_blank" rel="noopener noreferrer">cppreference: std::regex<span class="visually-hidden"> (opens in a new tab)</span></a> — the C++ regular-expression reference for the SKU parser</li>
+          </ul>
         </div>
         <div class="panel reveal" data-d="120">
           <h3>AI Acknowledgement</h3>
