@@ -179,7 +179,7 @@ document.getElementById("owasp-count").textContent = `${coveredCount} of ${owasp
 // Vulnerability cases
 document.getElementById("cases-grid").innerHTML = cases.map((c, i) => `
   <article class="card reveal" ${delay(i, 2)}>
-    <span class="case-number">Case ${String(i + 1).padStart(2, "0")} · Planned</span>
+    <span class="case-number">Case ${String(i + 1).padStart(2, "0")} · Implemented</span>
     <h3>${esc(c.title)}</h3>
     ${owaspBadge(c.owasp)}
     <div><h4>Vulnerability &amp; Impact</h4><p>${text(c.description)}</p></div>
