@@ -65,7 +65,7 @@ const cases = [
     description:
       'The C++ SKU validator uses the regex ^([a-zA-Z0-9]+)+$. The nested quantifier has no limit on length, so an input like "AAAA...A!" (lots of letters, then one character that breaks the match) makes the engine backtrack a huge number of times. The CPU hits 100% and the service stops responding.',
     fix: "We swapped the pattern for ^[A-Za-z0-9]{1,32}$, which has no nesting, and we reject anything longer than 32 characters before it reaches the regex. That leaves nothing for an attacker to make the engine backtrack on.",
-    video: "",
+    video: "https://youtu.be/LzSW3fovnkU",
     repo: "https://github.com/hanzmizuki/logisupply-podolski/tree/fix-redos",
     before:
       "A 40-character almost-matching SKU took over 5 seconds to validate, and one request was enough to pin the parser service. The parse time doubled with each extra character.",
