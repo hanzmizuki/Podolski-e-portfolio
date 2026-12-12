@@ -49,21 +49,7 @@ const project = {
   reflection: "This project helped us move from reading about vulnerabilities in theory to actually exploiting and fixing them in a running system. Seeing a predicted session token or a crashed server firsthand made the impact of each flaw much clearer than the case study description alone."
 };
 
-/* ---------- EDIT: Vulnerability solution cases ----------
-   owasp          → the OWASP Top 10 ID this case belongs to, e.g. "A05" (see list below), or "" if unsure
-   language       → shown above the code, e.g. "PHP", "JavaScript", "Python"
-   vulnerableCode → the original, unsafe code
-   fixedCode      → the same code after your fix (changed lines are highlighted automatically)
 
-   Write code between backticks ` ` so it can span several lines. Example:
-     vulnerableCode: `
-$sql = "SELECT * FROM users WHERE username = '$user'";
-$result = mysqli_query($conn, $sql);`,
-     fixedCode: `
-$stmt = $conn->prepare("SELECT * FROM users WHERE username = ?");
-$stmt->bind_param("s", $user);
-$stmt->execute();`,
-   ---------------------------------------------------------- */
 const cases = [
   { /*Flaw 1*/
     title: "Regular Expression Denial of Service (ReDoS)", owasp: "A06",
@@ -269,10 +255,6 @@ static void telemetry(HttpExchange ex) throws IOException {
   }
 ];
 
-/* ---------- EDIT: OWASP Top 10 list used for the coverage grid ----------
-   This is the 2025 edition. If your course uses the 2021 edition,
-   replace the version and the ten names below.
-   ---------------------------------------------------------- */
 const owaspTop10 = {
   version: "2025",
   link: "https://owasp.org/Top10/",
@@ -290,7 +272,6 @@ const owaspTop10 = {
   ]
 };
 
-/* ---------- EDIT: Phrases typed out in the hero ---------- */
 const typedPhrases = [
   "validate --every-input",
   "escape --all-output",

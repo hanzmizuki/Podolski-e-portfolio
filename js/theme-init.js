@@ -1,6 +1,4 @@
-/* Loaded in <head> (not deferred) so the saved theme is applied before the
-   page is drawn, with no flash of the wrong theme. Kept as a separate file
-   because the Content-Security-Policy does not allow inline scripts. */
+
 (function () {
   var root = document.documentElement, saved = null;
   root.classList.add("js");

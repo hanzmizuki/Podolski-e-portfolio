@@ -1,6 +1,4 @@
-/* ==========================================================
-   RENDERING (no need to edit below this line)
-   ========================================================== */
+
 const TBA = '<span class="tba">To be added</span>';
 
 function esc(str) {
@@ -58,7 +56,7 @@ function initials(name) {
 // with JavaScript, because the Content-Security-Policy blocks inline style="" attributes.
 const delay = (i, perRow = 3) => `data-d="${(i % perRow) * 90}"`;
 
-// ---------- OWASP Top 10 helpers ----------
+
 const owaspById = id => owaspTop10.items.find(item => item.id === (id || "").trim().toUpperCase());
 
 function owaspBadge(id) {
@@ -148,19 +146,6 @@ document.getElementById("members-grid").innerHTML = members.map((m, i) => `
     </div>
   </article>`).join("");
 
-// Main project
-document.getElementById("project-main").innerHTML = `
-  <article class="card project-feature reveal">
-    <div class="project-body">
-      <h3 class="project-title">${esc(project.name)}</h3>
-      <div><h4>Problem Statement</h4><p>${text(project.problem)}</p></div>
-      <div><h4>Project Description</h4><p>${text(project.description)}</p></div>
-      <div><h4>Reflection</h4><p>${text(project.reflection)}</p></div>
-      <div class="card-actions">${repoButton(project.repo, project.name)}</div>
-    </div>
-    ${video(project.video, project.name + " project overview")}
-  </article>`;
-
 // OWASP Top 10 coverage grid
 document.getElementById("owasp-version").textContent = owaspTop10.version;
 document.getElementById("owasp-grid").innerHTML = owaspTop10.items.map((item, i) => {
@@ -227,13 +212,6 @@ document.addEventListener("keydown", e => {
   selectTab(tabs[i]);
   tabs[i].focus();
 });
-
-/* ---------- Show the live Content-Security-Policy in the Security section ---------- */
-const cspMeta = document.querySelector('meta[http-equiv="Content-Security-Policy"]');
-const cspOut = document.getElementById("csp-text");
-if (cspMeta && cspOut) {
-  cspOut.textContent = cspMeta.content.split(";").map(rule => rule.trim()).filter(Boolean).join(";\n") + ";";
-}
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -484,7 +462,7 @@ document.addEventListener("keydown", e => {
 });
 
 /* ---------- Highlight current section in navigation ---------- */
-const sectionIds = ["home", "team", "projects", "reflection", "skills", "security", "resources"];
+const sectionIds = ["home", "team", "problem", "projects", "reflection", "resources", "owasp"];
 const linkFor = id => navLinks.querySelector(`a[href="#${id}"]`);
 if ("IntersectionObserver" in window) {
   const observer = new IntersectionObserver(entries => {
