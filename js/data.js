@@ -53,11 +53,11 @@ const project = {
 const cases = [
   { /*Flaw 1*/
     title: "Regular Expression Denial of Service (ReDoS)", owasp: "A06",
-    description: "The C++ SKU validator uses the regex ^([a-zA-Z0-9]+)+$. Its nested quantifiers have no length limit, so a long almost-matching input (e.g. \"AAAA...A!\") forces catastrophic backtracking that pins the CPU — a denial of service.",
-    fix: "Replaced it with the bounded pattern ^[A-Za-z0-9]{1,32}$ and capped the input length, so there is no slow backtracking left to exploit.",
+    description: "The C++ SKU validator uses the regex ^([a-zA-Z0-9]+)+$. The nested quantifier has no limit on length, so an input like \"AAAA...A!\" (lots of letters, then one character that breaks the match) makes the engine backtrack a huge number of times. The CPU hits 100% and the service stops responding.",
+    fix: "We swapped the pattern for ^[A-Za-z0-9]{1,32}$, which has no nesting, and we reject anything longer than 32 characters before it reaches the regex. That leaves nothing for an attacker to make the engine backtrack on.",
     video: "",
     repo: "https://github.com/hanzmizuki/logisupply-podolski/tree/fix-redos",
-    before: "A 40-character almost-matching SKU took over 5 seconds to validate — a single request pinned the parser service. The parse time doubled with each extra character.",
+    before: "A 40-character almost-matching SKU took over 5 seconds to validate, and one request was enough to pin the parser service. The parse time doubled with each extra character.",
     after: "The same payload, even at 1,000,000 characters, is rejected in about 0 ms. The length guard and bounded pattern leave no backtracking to exploit.",
     reflection: "This flaw showed that a small, innocent-looking regex can be a denial-of-service vector. Bounding both the pattern and the input length was more reliable than trying to make the original pattern 'safe'.",
     language: "C++",
@@ -87,8 +87,8 @@ double validateSku(const std::string& sku, bool& matched) {
   },
     { /*Flaw 2*/
     title: "Weak PRNG for Session Keys", owasp: "A04",
-    description: "Session keys and reset tokens were generated with java.util.Random, seeded by the server's start time. Since the seed is just a timestamp, an attacker can brute-force it and predict every future token.",
-    fix: "Switched to SecureRandom, which draws entropy from the OS instead of a guessable seed, and increased the token to 256 bits.",
+    description: "Session keys and reset tokens came from java.util.Random, seeded with the server's start time. A timestamp is easy to guess, so an attacker can work back to the seed and then reproduce any token the server will ever hand out.",
+    fix: "We moved to SecureRandom, which pulls its randomness from the operating system instead of a seed we control, and bumped the token up to 256 bits.",
     video: "",
     repo: "https://github.com/hanzmizuki/logisupply-podolski/tree/fix-weak-token",
     before: "Captured one token, brute-forced the seed in under a second (3,601 candidates), and used a forged token to access a protected endpoint without logging in.",
@@ -116,8 +116,8 @@ static synchronized String weakToken() {
   },
   { /*Flaw 3*/
     title: "Resource Leaks in Streams", owasp: "A10",
-    description: "The daily-report endpoint opens a file stream on every request but never closes it, so each call leaks one more file handle until the server runs out and crashes.",
-    fix: "Wrapped the stream in try-with-resources, so Java closes it automatically whether the request succeeds or fails.",
+    description: "The daily-report endpoint opens a file stream on every request and never closes it. One leaked handle per call adds up fast, and eventually the server runs out of handles and crashes.",
+    fix: "We wrapped the stream in try-with-resources. Java now closes it on its own, whether the request works or throws an error.",
     video: "",
     repo: "https://github.com/hanzmizuki/logisupply-podolski/tree/fix-resource-leak",
     before: "500 requests left 501 handles open and climbing; the count passed 30,000 without recovering. Lowering the file limit reproduced a real crash.",
@@ -151,13 +151,13 @@ static void report(HttpExchange ex) throws IOException {
   },
   { /*Flaw 4*/
     title: "OS Command Injection in Barcode Generation", owasp: "A05",
-    description: "The barcode endpoint concatenates the user's text straight into a shell command and runs it with Runtime.exec. Shell metacharacters (; | $(...)) are then executed on the server — arbitrary command execution.",
-    fix: "Removed the shell call entirely (the barcode is built in-process) and added a strict allow-list: letters, digits and hyphen, maximum 32 characters.",
+    description: "The barcode endpoint pastes the user's text straight into a shell command and runs it with Runtime.exec. Put shell characters like ;, | or $(...) in the input and the server runs them as commands. That is full command execution.",
+    fix: "We dropped the shell call completely and build the barcode inside the program instead. The text also has to match a short allow-list (letters, digits and a hyphen, up to 32 characters) or it gets rejected.",
     video: "",
     repo: "https://github.com/hanzmizuki/logisupply-podolski/tree/fix-cmd-injection",
-    before: "Sent a SKU containing shell metacharacters (e.g. ABC123; id) to /api/barcode/generate. The server executed the injected command and returned its output in the JSON response — confirming full command execution.",
+    before: "Sent a SKU containing shell metacharacters (e.g. ABC123; id) to /api/barcode/generate. The server ran the injected command and sent its output back in the JSON response, which confirmed full command execution.",
     after: "The same malicious input is rejected by the allow-list with HTTP 400, and the barcode is built without any shell, so nothing is executed.",
-    reflection: "Seeing the server actually run an injected command made it clear that filtering is not enough — removing the shell call entirely is what truly closes the vulnerability.",
+    reflection: "Seeing the server actually run an injected command made it clear that filtering is not enough. Removing the shell call entirely is what really closes the hole.",
     language: "Java",
     vulnerableCode: `// Flaw 4: user input concatenated straight into a shell command
 static void barcode(HttpExchange ex) throws IOException {
@@ -185,8 +185,8 @@ static void barcode(HttpExchange ex) throws IOException {
   },
   { /*Flaw 5*/
     title: "TOCTOU Temp-File Race in Inventory Export", owasp: "A06",
-    description: "The export always writes to a fixed, predictable file name in the shared temp directory. Between the check and the write, an attacker can plant a symlink at that path, so the server follows it and overwrites another file.",
-    fix: "Switched to Files.createTempFile, which atomically creates a file with a random, unpredictable name — so there is no fixed path to pre-plant a symlink on.",
+    description: "The export always writes to the same predictable file name in the shared temp folder. In the gap between checking the path and writing to it, an attacker can drop a symlink there, and the server follows the link and overwrites whatever file it points to.",
+    fix: "We switched to Files.createTempFile, so each export lands in a brand new file with a random name. There is no longer a fixed path sitting there for someone to aim a symlink at.",
     video: "",
     repo: "https://github.com/hanzmizuki/logisupply-podolski/tree/fix-toctou",
     before: "Pre-created a symlink pointing the predictable export path at a victim file, then triggered an export. The server followed the symlink and overwrote the victim file with the export data.",
@@ -214,8 +214,8 @@ static void export(HttpExchange ex) throws IOException {
   },
   { /*Flaw 6*/
     title: "Unauthenticated IoT Telemetry Ingestion", owasp: "A07",
-    description: "The /iot/v1/telemetry endpoint updates inventory from device readings but needs no authentication, no device identity and no rate limit. Any anonymous client can change stock and trigger fake reorders.",
-    fix: "Each request now carries a per-device HMAC-SHA256 signature over the device id, timestamp and body. Replayed (stale) timestamps are rejected, signatures are checked in constant time, and a per-device rate limit is enforced.",
+    description: "The /iot/v1/telemetry endpoint changes inventory from device readings, but it checks nothing: no login, no device identity, no rate limit. Anyone can POST to it, change stock levels and set off fake reorders.",
+    fix: "Every request now has to carry a per-device HMAC-SHA256 signature covering the device id, a timestamp and the body. Old timestamps are rejected so replays fail, signatures are compared in constant time, and each device has its own rate limit.",
     video: "",
     repo: "https://github.com/hanzmizuki/logisupply-podolski/tree/fix-flaw6-telemetry",
     before: "A plain POST with no credentials changed the inventory, and the server replied \"No auth was required. Inventory was changed by an anonymous request.\"",
