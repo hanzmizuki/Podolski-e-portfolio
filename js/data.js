@@ -12,30 +12,30 @@ const members = [
   {
     name: "Harith",
     matric: "A211140",
-    role: "Project Manager & GitHub Coordinator",
-    completed: "Created the GitHub repository and organised the initial project structure.",
-    proposed: "Coordinate group tasks, manage code integration and oversee e-Portfolio deployment."
+    role: "Injection & Secure File Handling Engineer (Project & GitHub Lead)",
+    completed: "Fixed Flaw 4 (OS command injection) and Flaw 5 (TOCTOU temp-file race), and set up the GitHub repository.",
+    proposed: "Coordinate code integration and e-Portfolio deployment."
   },
   {
     name: "Farihin",
     matric: "A211017",
-    role: "Security Operations Centre (SOC) Analyst",
-    completed: "",
-    proposed: "Monitor security logs, investigate suspicious activities and document security findings."
+    role: "Input Validation & Parser Engineer",
+    completed: "Fixed Flaw 1 (ReDoS) by bounding the C++ SKU regex and capping input length.",
+    proposed: "Document the input-validation hardening and demo the before/after timing."
   },
   {
     name: "Adam",
     matric: "A211176",
-    role: "Application Developer",
-    completed: "",
-    proposed: "Develop application features, implement security fixes and demonstrate code changes."
+    role: "API & IoT Security Engineer",
+    completed: "Fixed Flaw 6 (unauthenticated IoT telemetry) with per-device HMAC auth, replay protection and rate limiting.",
+    proposed: "Document the API hardening and demo the authentication checks."
   },
   {
     name: "Luqman",
     matric: "A212247",
-    role: "Security Tester & Documentation Coordinator",
-    completed: "",
-    proposed: "Test vulnerabilities and fixes, record test results and prepare documentation and demonstration videos."
+    role: "Cryptography & Resource Management Engineer",
+    completed: "Fixed Flaw 2 (weak PRNG session tokens) and Flaw 3 (stream resource leak) in the Java server.",
+    proposed: "Prepare test results and the demonstration for the crypto and resource fixes."
   }
 ];
 
@@ -67,8 +67,8 @@ $stmt->execute();`,
 const cases = [
   { /*Flaw 1*/
     title: "Regular Expression Denial of Service (ReDoS)", owasp: "A06",
-    description: "The C++ SKU validator uses the regex ^([a-zA-Z0-9]+)+$, whose nested quantifiers have no length cap and no timeout. A crafted SKU of many letters ending in one non-matching character (e.g. \"AAAA...A!\") forces std::regex into catastrophic backtracking — the matching time roughly doubles per extra character — pinning the CPU and denying service (ReDoS).",
-    fix: "The nested quantifier was replaced with a single bounded pattern ^[A-Za-z0-9]{1,32}$ (linear, no ambiguity), and the input length is capped before matching, so over-long untrusted input never reaches the regex engine at all.",
+    description: "The C++ SKU validator uses the regex ^([a-zA-Z0-9]+)+$. Its nested quantifiers have no length limit, so a long almost-matching input (e.g. \"AAAA...A!\") forces catastrophic backtracking that pins the CPU — a denial of service.",
+    fix: "Replaced it with the bounded pattern ^[A-Za-z0-9]{1,32}$ and capped the input length, so there is no slow backtracking left to exploit.",
     video: "",
     repo: "https://github.com/hanzmizuki/logisupply-podolski/tree/fix-redos",
     before: "A 40-character almost-matching SKU took over 5 seconds to validate — a single request pinned the parser service. The parse time doubled with each extra character.",
@@ -102,7 +102,7 @@ double validateSku(const std::string& sku, bool& matched) {
     { /*Flaw 2*/
     title: "Weak PRNG for Session Keys", owasp: "A04",
     description: "Session keys and reset tokens were generated with java.util.Random, seeded by the server's start time. Since the seed is just a timestamp, an attacker can brute-force it and predict every future token.",
-    fix: "Session keys are now generated with java.security.SecureRandom, which draws entropy from the operating system instead of a guessable seed. The token length was also increased from 128 bits to 256 bits for additional hardening.",
+    fix: "Switched to SecureRandom, which draws entropy from the OS instead of a guessable seed, and increased the token to 256 bits.",
     video: "",
     repo: "https://github.com/hanzmizuki/logisupply-podolski/tree/fix-weak-token",
     before: "Captured one token, brute-forced the seed in under a second (3,601 candidates), and used a forged token to access a protected endpoint without logging in.",
@@ -165,8 +165,8 @@ static void report(HttpExchange ex) throws IOException {
   },
   { /*Flaw 4*/
     title: "OS Command Injection in Barcode Generation", owasp: "A05",
-    description: "The barcode endpoint builds a shell command by concatenating the user-supplied text straight into it and runs it with Runtime.exec. Any shell metacharacters in the input (;, |, $(...), &&) are executed as commands on the server, giving an attacker arbitrary command execution.",
-    fix: "The shell call was removed entirely — the barcode is now generated in-process, so no external command ever runs. A strict allow-list (letters, digits and hyphen, maximum 32 characters) also rejects any unexpected input before it is used.",
+    description: "The barcode endpoint concatenates the user's text straight into a shell command and runs it with Runtime.exec. Shell metacharacters (; | $(...)) are then executed on the server — arbitrary command execution.",
+    fix: "Removed the shell call entirely (the barcode is built in-process) and added a strict allow-list: letters, digits and hyphen, maximum 32 characters.",
     video: "",
     repo: "https://github.com/hanzmizuki/logisupply-podolski/tree/fix-cmd-injection",
     before: "Sent a SKU containing shell metacharacters (e.g. ABC123; id) to /api/barcode/generate. The server executed the injected command and returned its output in the JSON response — confirming full command execution.",
@@ -199,8 +199,8 @@ static void barcode(HttpExchange ex) throws IOException {
   },
   { /*Flaw 5*/
     title: "TOCTOU Temp-File Race in Inventory Export", owasp: "A06",
-    description: "The inventory export always writes to a fixed, predictable file name in the shared temp directory. Between the existence check (time-of-check) and the write (time-of-use), an attacker can plant a symlink at that path, so the server follows it and overwrites an arbitrary file it has access to.",
-    fix: "The export now uses Files.createTempFile, which atomically creates a new file with an unpredictable, random name and safe permissions. There is no fixed path for an attacker to pre-plant a symlink on, which closes the race.",
+    description: "The export always writes to a fixed, predictable file name in the shared temp directory. Between the check and the write, an attacker can plant a symlink at that path, so the server follows it and overwrites another file.",
+    fix: "Switched to Files.createTempFile, which atomically creates a file with a random, unpredictable name — so there is no fixed path to pre-plant a symlink on.",
     video: "",
     repo: "https://github.com/hanzmizuki/logisupply-podolski/tree/fix-toctou",
     before: "Pre-created a symlink pointing the predictable export path at a victim file, then triggered an export. The server followed the symlink and overwrote the victim file with the export data.",
@@ -228,8 +228,8 @@ static void export(HttpExchange ex) throws IOException {
   },
   { /*Flaw 6*/
     title: "Unauthenticated IoT Telemetry Ingestion", owasp: "A07",
-    description: "The /iot/v1/telemetry endpoint updates warehouse inventory from device readings but requires no authentication, no device identity and no rate limit. Any anonymous client can change stock levels and trigger fake reorders at will.",
-    fix: "Each request is now authenticated with a per-device HMAC-SHA256 signature over the device id, timestamp and body. Stale timestamps are rejected (a 5-minute window stops replays), signatures are compared in constant time, and a per-device rate limit is enforced before any inventory change.",
+    description: "The /iot/v1/telemetry endpoint updates inventory from device readings but needs no authentication, no device identity and no rate limit. Any anonymous client can change stock and trigger fake reorders.",
+    fix: "Each request now carries a per-device HMAC-SHA256 signature over the device id, timestamp and body. Replayed (stale) timestamps are rejected, signatures are checked in constant time, and a per-device rate limit is enforced.",
     video: "",
     repo: "https://github.com/hanzmizuki/logisupply-podolski/tree/fix-flaw6-telemetry",
     before: "A plain POST with no credentials changed the inventory, and the server replied \"No auth was required. Inventory was changed by an anonymous request.\"",
