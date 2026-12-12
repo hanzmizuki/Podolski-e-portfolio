@@ -65,7 +65,7 @@ const cases = [
     description:
       'The C++ SKU validator uses the regex ^([a-zA-Z0-9]+)+$. The nested quantifier has no limit on length, so an input like "AAAA...A!" (lots of letters, then one character that breaks the match) makes the engine backtrack a huge number of times. The CPU hits 100% and the service stops responding.',
     fix: "We swapped the pattern for ^[A-Za-z0-9]{1,32}$, which has no nesting, and we reject anything longer than 32 characters before it reaches the regex. That leaves nothing for an attacker to make the engine backtrack on.",
-    video: "",
+    video: "https://youtu.be/LzSW3fovnkU",
     repo: "https://github.com/hanzmizuki/logisupply-podolski/tree/fix-redos",
     before:
       "A 40-character almost-matching SKU took over 5 seconds to validate, and one request was enough to pin the parser service. The parse time doubled with each extra character.",
@@ -104,7 +104,7 @@ double validateSku(const std::string& sku, bool& matched) {
     description:
       "Session keys and reset tokens came from java.util.Random, seeded with the server's start time. A timestamp is easy to guess, so an attacker can work back to the seed and then reproduce any token the server will ever hand out.",
     fix: "We moved to SecureRandom, which pulls its randomness from the operating system instead of a seed we control, and bumped the token up to 256 bits.",
-    video: "",
+    video: "https://youtu.be/ALS8Lyx37h8",
     repo: "https://github.com/hanzmizuki/logisupply-podolski/tree/fix-weak-token",
     before:
       "Captured one token, brute-forced the seed in under a second (3,601 candidates), and used a forged token to access a protected endpoint without logging in.",
@@ -138,7 +138,7 @@ static synchronized String weakToken() {
     description:
       "The daily-report endpoint opens a file stream on every request and never closes it. One leaked handle per call adds up fast, and eventually the server runs out of handles and crashes.",
     fix: "We wrapped the stream in try-with-resources. Java now closes it on its own, whether the request works or throws an error.",
-    video: "",
+    video: "https://youtu.be/mAxZaxzDFes",
     repo: "https://github.com/hanzmizuki/logisupply-podolski/tree/fix-resource-leak",
     before:
       "500 requests left 501 handles open and climbing; the count passed 30,000 without recovering. Lowering the file limit reproduced a real crash.",
@@ -254,7 +254,7 @@ static void export(HttpExchange ex) throws IOException {
     video: "https://youtu.be/Yq6pmjJXu-4",
     repo: "https://github.com/hanzmizuki/logisupply-podolski/tree/fix-flaw6-telemetry",
     before:
-      'A plain POST with no credentials changed the inventory, and the server replied "No auth was required. Inventory was changed by an anonymous request."',
+      'A plain POST with no credentials changed the inventory, and the server replied "No authentication was required. Inventory was changed by an anonymous request."',
     after:
       "Requests without a known device id, a fresh timestamp and a matching signature are rejected with HTTP 401. Forged or replayed requests fail, and only authenticated devices can update stock.",
     reflection:
